@@ -1,8 +1,8 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import App from "./App.tsx";
-import Landing from "./pages/Landing.tsx";
+import App from "./App";
+import Landing from "./pages/Landing";
 import "./index.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
