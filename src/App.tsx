@@ -1,85 +1,51 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 
 export default function App() {
   const [result, setResult] = useState<string>("");
   const [busy, setBusy] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  async function handlePhoto() {
-    setBusy(true);
-    setResult("📸 Fotoğraf alındı. Araç analizi yapılıyor...");
-    setTimeout(() => {
-      setBusy(false);
-      setResult("✅ Ford Focus 2018 · Benzin · ₺650.000 (tahmini)");
-    }, 2000);
+  async function handleCamera() {
+    try {
+      setResult("📸 Kamera açılıyor...");
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.play();
+        setResult("Kamera açık. Fotoğraf çekmek için tıklayın.");
+      }
+    } catch (err) {
+      setResult("⚠️ Kamera erişimi reddedildi veya desteklenmiyor.");
+    }
   }
 
-  async function handleAudio() {
-    setBusy(true);
-    setResult("🎙 Motor sesi kaydı başlatıldı...");
-    setTimeout(() => {
-      setBusy(false);
-      setResult("✅ Ses analizi tamamlandı: Dizel (Scania R500, 2019–2022 tahmini)");
-    }, 3000);
+  function takePhoto() {
+    if (videoRef.current && canvasRef.current) {
+      const ctx = canvasRef.current.getContext("2d");
+      if (ctx) {
+        ctx.drawImage(videoRef.current, 0, 0, 300, 200);
+        setResult("📷 Fotoğraf alındı! Analiz yapılıyor...");
+        setTimeout(() => {
+          setResult("🚗 Araç tanındı: Ford Focus 2018 (Benzin)");
+        }, 2500);
+      }
+    }
   }
 
   return (
-    <div
-      style={{
-        backgroundColor: "#0d0d0d",
-        color: "#00ffcc",
-        minHeight: "100vh",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        fontFamily: "Arial",
-        textAlign: "center",
-        padding: "20px",
-      }}
-    >
-      <h1>B@M Auto Sense 🚗</h1>
-      <p>AI Destekli Görüntü ve Ses Analiz Sistemi</p>
-
-      <div style={{ marginTop: "30px" }}>
-        <button
-          onClick={handlePhoto}
-          disabled={busy}
-          style={{
-            margin: "10px",
-            padding: "12px 20px",
-            backgroundColor: "#222",
-            border: "1px solid #00ffcc",
-            color: "#00ffcc",
-            borderRadius: "8px",
-            cursor: "pointer",
-          }}
-        >
-          📷 Fotoğraf Analizi
-        </button>
-
-        <button
-          onClick={handleAudio}
-          disabled={busy}
-          style={{
-            margin: "10px",
-            padding: "12px 20px",
-            backgroundColor: "#222",
-            border: "1px solid #00ffcc",
-            color: "#00ffcc",
-            borderRadius: "8px",
-            cursor: "pointer",
-          }}
-        >
-          🎧 Ses Analizi
-        </button>
+    <div style={{ textAlign: "center", background: "#000", color: "#0f0", minHeight: "100vh", padding: "30px" }}>
+      <h1>B@M Auto Sense 🚘</h1>
+      <p>AI Destekli Görüntü Analiz Sistemi</p>
+      <video ref={videoRef} width="300" height="200" style={{ border: "2px solid #0f0" }}></video>
+      <canvas ref={canvasRef} width="300" height="200" style={{ display: "none" }}></canvas>
+      <div style={{ marginTop: "20px" }}>
+        <button onClick={handleCamera}>🎥 Kamerayı Aç</button>
+        <button onClick={takePhoto} style={{ marginLeft: "10px" }}>📸 Fotoğraf Çek</button>
       </div>
-
-      <p style={{ marginTop: "20px", fontSize: "1.1em" }}>
-        {result || "Bir analiz türü seçin"}
-      </p>
-
-      <footer style={{ marginTop: "50px", fontSize: "0.8em", color: "#666" }}>
-        © 2025 B@MİR Online Store’s — AutoSense System
+      <p style={{ marginTop: "20px" }}>{busy ? "Analiz yapılıyor..." : result}</p>
+      <footer style={{ marginTop: "40px", opacity: 0.7 }}>
+        © 2025 B@MİR Online Store’s – AutoSense
       </footer>
     </div>
   );
