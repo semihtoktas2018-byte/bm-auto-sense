@@ -1,11 +1,9 @@
 import { useState, useRef } from "react";
-
 export default function App() {
   const [result, setResult] = useState<string>("");
   const [busy, setBusy] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-
   async function handleCamera() {
     try {
       setResult("📸 Kamera açılıyor...");
