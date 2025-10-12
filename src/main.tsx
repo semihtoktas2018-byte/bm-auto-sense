@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import App from "./App";
 import Landing from "./pages/Landing";
 
+
 import "./index.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
