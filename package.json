@@ -2,7 +2,6 @@
   "name": "bm-auto-sense",
   "private": true,
   "version": "0.0.1",
-  "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -15,9 +14,8 @@
     "framer-motion": "^10.18.0"
   },
   "devDependencies": {
-    "vite": "^5.4.8",
     "@vitejs/plugin-react": "^4.3.2",
-    "typescript": "^5.4.0"
+    "vite": "^5.4.8"
   }
 }
 
