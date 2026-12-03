@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { ChangeEvent } from "react";
 
 export default function App() {
   const [preview, setPreview] = useState("");
@@ -61,7 +62,7 @@ export default function App() {
     setStatus("Fotoğraf hazır. Gerçek araç analizi henüz bu sürüme bağlanmadı.");
   }
 
-  function handleFile(event: React.ChangeEvent<HTMLInputElement>) {
+  function handleFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith("image/")) {
