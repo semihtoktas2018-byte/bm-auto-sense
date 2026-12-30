@@ -13,6 +13,7 @@ export default function App() {
   const [cameraReady, setCameraReady] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const cameraRequestRef = useRef(0);
   const previewUrlRef = useRef<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -33,8 +34,10 @@ export default function App() {
   }
 
   function stopCamera() {
+    cameraRequestRef.current += 1;
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
+    setCameraLoading(false);
     setCameraReady(false);
     setCameraOpen(false);
   }
@@ -73,6 +76,7 @@ export default function App() {
   }, [cameraOpen]);
 
   useEffect(() => () => {
+    cameraRequestRef.current += 1;
     streamRef.current?.getTracks().forEach((track) => track.stop());
     if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
   }, []);
@@ -84,6 +88,8 @@ export default function App() {
       return;
     }
 
+    const requestId = cameraRequestRef.current + 1;
+    cameraRequestRef.current = requestId;
     setCameraLoading(true);
     setStatus("Kamera izni bekleniyor...");
     let acquiredStream: MediaStream | null = null;
@@ -93,16 +99,25 @@ export default function App() {
         video: { facingMode: { ideal: "environment" } },
         audio: false,
       });
+
+      if (requestId !== cameraRequestRef.current) {
+        acquiredStream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+
+      clearImagePreview();
+      if (fileRef.current) fileRef.current.value = "";
       streamRef.current = acquiredStream;
       setCameraOpen(true);
       setStatus("Kamera başlatılıyor...");
     } catch {
       acquiredStream?.getTracks().forEach((track) => track.stop());
+      if (requestId !== cameraRequestRef.current) return;
       if (streamRef.current === acquiredStream) streamRef.current = null;
       setCameraOpen(false);
       setStatus("Kamera açılamadı. Tarayıcı kamera iznini kontrol edin veya fotoğraf yükleyin.");
     } finally {
-      setCameraLoading(false);
+      if (requestId === cameraRequestRef.current) setCameraLoading(false);
     }
   }
 
