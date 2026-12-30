@@ -1,53 +1,118 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 
+const MAX_FILE_SIZE = 12 * 1024 * 1024;
+const MAX_IMAGE_PIXELS = 40_000_000;
+const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+
 export default function App() {
   const [preview, setPreview] = useState("");
   const [status, setStatus] = useState("Aracın fotoğrafını yükleyin veya kamerayla çekin.");
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraLoading, setCameraLoading] = useState(false);
+  const [cameraReady, setCameraReady] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const previewUrlRef = useRef<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  function setImagePreview(blob: Blob) {
+    const nextUrl = URL.createObjectURL(blob);
+    const previousUrl = previewUrlRef.current;
+    previewUrlRef.current = nextUrl;
+    if (previousUrl) URL.revokeObjectURL(previousUrl);
+    setPreview(nextUrl);
+  }
+
+  function clearImagePreview() {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+    setPreview("");
+  }
 
   function stopCamera() {
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
+    setCameraReady(false);
     setCameraOpen(false);
   }
 
+  useEffect(() => {
+    if (!cameraOpen) return;
+
+    const video = videoRef.current;
+    const stream = streamRef.current;
+    if (!video || !stream) {
+      setCameraOpen(false);
+      setStatus("Kamera başlatılamadı. Tekrar deneyin veya fotoğraf yükleyin.");
+      return;
+    }
+
+    let cancelled = false;
+    video.srcObject = stream;
+
+    void video.play().then(() => {
+      if (!cancelled) {
+        setCameraReady(true);
+        setStatus("Kamera hazır. Aracı kadraja alın ve fotoğraf çekin.");
+      }
+    }).catch(() => {
+      if (!cancelled) {
+        stopCamera();
+        setStatus("Kamera görüntüsü başlatılamadı. Kamera iznini kontrol edin veya fotoğraf yükleyin.");
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      video.pause();
+      if (video.srcObject === stream) video.srcObject = null;
+    };
+  }, [cameraOpen]);
+
   useEffect(() => () => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
   }, []);
 
   async function openCamera() {
+    if (cameraLoading || cameraOpen) return;
     if (!navigator.mediaDevices?.getUserMedia) {
       setStatus("Bu tarayıcı kamera erişimini desteklemiyor. Fotoğraf yüklemeyi deneyin.");
       return;
     }
+
+    setCameraLoading(true);
+    setStatus("Kamera izni bekleniyor...");
+    let acquiredStream: MediaStream | null = null;
+
     try {
-      setStatus("Kamera açılıyor...");
-      const stream = await navigator.mediaDevices.getUserMedia({
+      acquiredStream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: { ideal: "environment" } },
         audio: false,
       });
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-      }
+      streamRef.current = acquiredStream;
       setCameraOpen(true);
-      setStatus("Kamera hazır. Aracı kadraja alın ve fotoğraf çekin.");
+      setStatus("Kamera başlatılıyor...");
     } catch {
+      acquiredStream?.getTracks().forEach((track) => track.stop());
+      if (streamRef.current === acquiredStream) streamRef.current = null;
+      setCameraOpen(false);
       setStatus("Kamera açılamadı. Tarayıcı kamera iznini kontrol edin veya fotoğraf yükleyin.");
+    } finally {
+      setCameraLoading(false);
     }
   }
 
   function takePhoto() {
     const video = videoRef.current;
-    if (!video || !video.videoWidth || !video.videoHeight) {
+    if (!video || !video.videoWidth || !video.videoHeight || !cameraReady) {
       setStatus("Kamera görüntüsü henüz hazır değil. Birkaç saniye bekleyin.");
       return;
     }
+
     const canvas = document.createElement("canvas");
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
@@ -56,38 +121,64 @@ export default function App() {
       setStatus("Fotoğraf oluşturulamadı. Tekrar deneyin.");
       return;
     }
+
     context.drawImage(video, 0, 0, canvas.width, canvas.height);
-    setPreview(canvas.toDataURL("image/jpeg", 0.88));
-    stopCamera();
-    setStatus("Fotoğraf hazır. Gerçek araç analizi henüz bu sürüme bağlanmadı.");
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        setStatus("Fotoğraf oluşturulamadı. Tekrar deneyin.");
+        return;
+      }
+      setImagePreview(blob);
+      stopCamera();
+      setStatus("Fotoğraf hazır. Gerçek araç analizi henüz bu sürüme bağlanmadı.");
+    }, "image/jpeg", 0.88);
   }
 
   function handleFile(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+    const input = event.currentTarget;
+    const file = input.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setStatus("Lütfen JPG, PNG veya WEBP biçiminde bir görsel seçin.");
+
+    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+      setStatus("Yalnızca JPG, PNG veya WEBP biçiminde bir görsel seçin.");
+      input.value = "";
       return;
     }
-    if (file.size > 12 * 1024 * 1024) {
-      setStatus("Görsel en fazla 12 MB olabilir.");
-      event.target.value = "";
+
+    if (file.size === 0 || file.size > MAX_FILE_SIZE) {
+      setStatus("Görsel boş olamaz ve en fazla 12 MB olabilir.");
+      input.value = "";
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setPreview(reader.result);
-        stopCamera();
-        setStatus("Fotoğraf yüklendi. Gerçek araç analizi henüz bu sürüme bağlanmadı.");
+
+    const probeUrl = URL.createObjectURL(file);
+    const image = new Image();
+
+    image.onload = () => {
+      URL.revokeObjectURL(probeUrl);
+      const pixelCount = image.naturalWidth * image.naturalHeight;
+      if (!image.naturalWidth || !image.naturalHeight || pixelCount > MAX_IMAGE_PIXELS) {
+        setStatus("Görsel boyutları desteklenen sınırı aşıyor. Daha küçük bir fotoğraf seçin.");
+        input.value = "";
+        return;
       }
+
+      setImagePreview(file);
+      stopCamera();
+      setStatus("Fotoğraf yüklendi. Gerçek araç analizi henüz bu sürüme bağlanmadı.");
     };
-    reader.onerror = () => setStatus("Fotoğraf okunamadı. Başka bir görsel deneyin.");
-    reader.readAsDataURL(file);
+
+    image.onerror = () => {
+      URL.revokeObjectURL(probeUrl);
+      setStatus("Dosya geçerli bir görsel olarak okunamadı. Başka bir fotoğraf deneyin.");
+      input.value = "";
+    };
+
+    image.src = probeUrl;
   }
 
   function clearPhoto() {
-    setPreview("");
+    clearImagePreview();
     if (fileRef.current) fileRef.current.value = "";
     setStatus("Yeni bir araç fotoğrafı yükleyebilir veya çekebilirsiniz.");
   }
@@ -134,10 +225,12 @@ export default function App() {
 
         <div className="action-row">
           {!cameraOpen ? (
-            <button className="button button-primary" onClick={openCamera}>Kamerayı aç</button>
+            <button className="button button-primary" onClick={openCamera} disabled={cameraLoading}>
+              {cameraLoading ? "Kamera açılıyor..." : "Kamerayı aç"}
+            </button>
           ) : (
             <>
-              <button className="button button-primary" onClick={takePhoto}>Fotoğraf çek</button>
+              <button className="button button-primary" onClick={takePhoto} disabled={!cameraReady}>Fotoğraf çek</button>
               <button className="button button-secondary" onClick={stopCamera}>Kamerayı kapat</button>
             </>
           )}
@@ -147,7 +240,7 @@ export default function App() {
 
         {preview && <button className="text-button" onClick={clearPhoto}>Fotoğrafı kaldır ve yeniden başla</button>}
 
-        <div className="notice" role="status">
+        <div className="notice" role="status" aria-live="polite">
           <span className="notice-dot" />
           <p>{status}</p>
         </div>
