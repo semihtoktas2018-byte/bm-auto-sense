@@ -2,57 +2,91 @@ import { motion } from "framer-motion";
 
 export default function Landing() {
   return (
-    <div className="min-h-screen bg-[#050A0F] text-white flex flex-col items-center justify-center text-center px-6">
-      <motion.img
-        src="https://i.ibb.co/BtB3czH/bam-autosense-logo.png"
-        alt="B@M AutoSense Logo"
-        className="w-40 h-40 mb-6"
-        initial={{ opacity: 0, scale: 0.8 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 1 }}
-      />
+    <main className="landing">
+      <div className="landing-glow landing-glow-one" aria-hidden="true" />
+      <div className="landing-glow landing-glow-two" aria-hidden="true" />
 
-      <motion.h1
-        className="text-4xl font-bold bg-gradient-to-r from-cyan-400 to-fuchsia-500 bg-clip-text text-transparent"
-        initial={{ y: -30, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ delay: 0.3, duration: 1 }}
-      >
-        B@M Auto Sense
-      </motion.h1>
-
-      <p className="mt-4 text-gray-400 text-lg">
-        AI Destekli Görüntü ve Ses Analiz Sistemi
-      </p>
-
-      <div className="mt-8 flex gap-4">
-        <a
-          href="/"
-          className="px-6 py-3 bg-gradient-to-r from-cyan-500 to-fuchsia-600 rounded-xl hover:opacity-80 transition"
-        >
-          🚀 Canlı Deneme
+      <header className="landing-header">
+        <a className="landing-brand" href="/" aria-label="B@M Auto Sense ana sayfa">
+          <span className="landing-brand-mark">B@M</span>
+          <span> AUTO SENSE</span>
         </a>
-        <a
-          href="#features"
-          className="px-6 py-3 border border-gray-600 rounded-xl hover:bg-gray-800 transition"
+        <span className="landing-status"><i /> GELİŞTİRME SÜRÜYOR</span>
+      </header>
+
+      <section className="landing-hero">
+        <motion.div
+          className="landing-kicker"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45 }}
         >
-          🔧 Özellikler
-        </a>
-      </div>
+          ARAÇ TANIMA VE DEĞERLEME PLATFORMU
+        </motion.div>
+        <motion.h1
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.08, duration: 0.55 }}
+        >
+          Aracını tanımaya<br />
+          <span>ilk adımı at.</span>
+        </motion.h1>
+        <p className="landing-lead">
+          Aracının fotoğrafını çek veya yükle. Şu an fotoğraf alma ve önizleme
+          adımları hazır; yapay zekâ ile araç tanıma ve piyasa verisi bağlantıları
+          geliştirme aşamasındadır.
+        </p>
+        <div className="landing-actions">
+          <a className="landing-button landing-button-primary" href="/">
+            Fotoğrafla başla <span aria-hidden="true">↗</span>
+          </a>
+          <a className="landing-button landing-button-secondary" href="#features">
+            Geliştirme planını gör
+          </a>
+        </div>
+        <div className="landing-note">
+          <span className="landing-note-dot" />
+          Şeffaf geliştirme: Henüz bağlı olmayan özellikler aktifmiş gibi sunulmaz.
+        </div>
+      </section>
 
-      <div id="features" className="mt-16 text-left max-w-md">
-        <h2 className="text-2xl font-semibold mb-4">🚘 Özellikler</h2>
-        <ul className="space-y-3 text-gray-300">
-          <li>📸 Görüntü analizi ile araç marka, model ve yıl tahmini</li>
-          <li>🎙️ Motor sesi analizi ile yakıt tipi ve ses temelli AI tahmini</li>
-          <li>⚡ Gerçek zamanlı sonuçlar ve modern neon arayüz</li>
-          <li>☁️ Vercel + Replit bulut entegrasyonu</li>
-        </ul>
-      </div>
+      <section className="landing-feature-section" id="features">
+        <div className="landing-section-heading">
+          <span>MEVCUT DURUM</span>
+          <h2>Adım adım, doğrulanabilir geliştirme.</h2>
+        </div>
+        <div className="landing-feature-grid">
+          <article className="landing-feature landing-feature-ready">
+            <span className="landing-feature-icon" aria-hidden="true">▧</span>
+            <span className="landing-feature-state">HAZIR · CİHAZ TESTİ BEKLİYOR</span>
+            <h3>Fotoğraf alma ve yükleme</h3>
+            <p>Kamera akışı ve JPG, PNG, WEBP fotoğraf seçimi için arayüz hazır. Gerçek cihaz testi henüz yapılmadı.</p>
+          </article>
+          <article className="landing-feature">
+            <span className="landing-feature-icon" aria-hidden="true">⌕</span>
+            <span className="landing-feature-state">SONRAKİ AŞAMA</span>
+            <h3>Yapay zekâ ile araç tanıma</h3>
+            <p>Marka, model, kasa ve yıl tespiti için gerçek bir tanıma servisi henüz bağlanmadı.</p>
+          </article>
+          <article className="landing-feature">
+            <span className="landing-feature-icon" aria-hidden="true">₺</span>
+            <span className="landing-feature-state">SONRAKİ AŞAMA</span>
+            <h3>Türkiye piyasa verisi</h3>
+            <p>Gerçek ilan kaynakları, tarih ve güven seviyesiyle fiyat aralığı sunma altyapısı henüz tamamlanmadı.</p>
+          </article>
+          <article className="landing-feature">
+            <span className="landing-feature-icon" aria-hidden="true">♫</span>
+            <span className="landing-feature-state">İLERİ AŞAMA</span>
+            <h3>Motor sesi analizi</h3>
+            <p>Ses kaydı üzerinden analiz şu an uygulamada bulunmuyor; ayrı bir geliştirme adımıdır.</p>
+          </article>
+        </div>
+      </section>
 
-      <footer className="mt-16 text-gray-500 text-sm">
-        © 2025 B@MİR Online Store’s — AutoSense System
+      <footer className="landing-footer">
+        <span>© {new Date().getFullYear()} B@M Auto Sense</span>
+        <span>Gerçek veri. Açık durum. Kontrollü geliştirme.</span>
       </footer>
-    </div>
+    </main>
   );
 }
